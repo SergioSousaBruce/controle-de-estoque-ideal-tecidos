@@ -42,7 +42,9 @@ import {
   ShoppingCart,
   Sun,
   Moon,
-  Filter
+  Filter,
+  Share2,
+  MessageCircle
 } from 'lucide-react';
 import { OfflineSyncBadge } from './src/components/OfflineSyncBadge';
 import { queueOfflineCount } from './src/services/offlineSyncService';
@@ -206,6 +208,8 @@ const App: React.FC = () => {
   const [isLabelModalOpen, setIsLabelModalOpen] = useState(false);
   const [isDivergenceModalOpen, setIsDivergenceModalOpen] = useState(false);
   const [isErpExporterModalOpen, setIsErpExporterModalOpen] = useState(false);
+  const [isShareModalOpen, setIsShareModalOpen] = useState(false);
+  const [copiedAppLink, setCopiedAppLink] = useState(false);
 
   // Save Continuous Count Helper for High-Speed USB Scanner
   const saveContinuousCount = async (data: Omit<InventoryCount, 'id' | 'createdAt' | 'userId'>) => {
@@ -1960,9 +1964,19 @@ const App: React.FC = () => {
               title="Instalar App no Celular ou PC"
             >
               <Smartphone size={14} />
-              <span className="hidden sm:inline">Instalar</span>
+              <span className="hidden xl:inline">Instalar</span>
             </button>
           )}
+          <button
+            type="button"
+            onClick={() => setIsShareModalOpen(true)}
+            className="flex items-center justify-center gap-1.5 min-w-[36px] h-9 px-2.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/35 text-emerald-300 border border-emerald-500/30 text-[10px] sm:text-xs font-black uppercase tracking-wider transition-all active:scale-95 cursor-pointer"
+            title="Compartilhar Aplicativo"
+            aria-label="Compartilhar aplicativo"
+          >
+            <Share2 size={15} />
+            <span className="hidden xl:inline">Compartilhar</span>
+          </button>
           <OfflineSyncBadge userId={currentUserId} showToast={showToast} />
         </div>
         </div>
@@ -4892,6 +4906,120 @@ const App: React.FC = () => {
           />
         )}
       </React.Suspense>
+
+      {/* SHARE APP MODAL */}
+      <AnimatePresence>
+        {isShareModalOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setIsShareModalOpen(false)}
+            className="fixed inset-0 z-[130] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+          >
+            <motion.div
+              initial={{ scale: 0.94, y: 12 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.94, y: 12 }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white dark:bg-slate-900 rounded-[2rem] w-full max-w-md shadow-2xl border border-gray-100 dark:border-slate-800 overflow-hidden"
+            >
+              <div className="bg-slate-950 text-white p-5 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 flex items-center justify-center">
+                    <Share2 size={18} />
+                  </div>
+                  <div>
+                    <h3 className="font-display font-black text-base uppercase tracking-tight">
+                      Compartilhar Aplicativo
+                    </h3>
+                    <p className="text-[11px] text-slate-400 font-semibold">
+                      Envie o link para sua equipe ou gerente
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsShareModalOpen(false)}
+                  className="p-2 text-slate-400 hover:text-white rounded-full transition-colors cursor-pointer"
+                  aria-label="Fechar"
+                >
+                  <XCircle size={22} />
+                </button>
+              </div>
+
+              <div className="p-5 sm:p-6 space-y-4">
+                <div className="bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl p-3.5 space-y-1.5">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">
+                    Link do Aplicativo
+                  </span>
+                  <p className="text-xs sm:text-sm font-bold text-brand-dark dark:text-slate-100 break-all select-all">
+                    {typeof window !== 'undefined' ? window.location.origin : ''}
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const url = typeof window !== 'undefined' ? window.location.origin : '';
+                      const msg = `Acesse o aplicativo *A Ideal Tecidos - Controle de Estoque*:\n${url}`;
+                      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+                    }}
+                    className="w-full py-3.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl font-black uppercase text-xs tracking-wider flex items-center justify-center gap-2 shadow-md active:scale-95 transition-all cursor-pointer"
+                  >
+                    <MessageCircle size={18} />
+                    Enviar pelo WhatsApp
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const url = typeof window !== 'undefined' ? window.location.origin : '';
+                      try {
+                        await navigator.clipboard.writeText(url);
+                        setCopiedAppLink(true);
+                        showToast('Link do aplicativo copiado!', 'success');
+                        setTimeout(() => setCopiedAppLink(false), 2500);
+                      } catch {
+                        showToast('Não foi possível copiar automaticamente', 'error');
+                      }
+                    }}
+                    className="w-full py-3.5 px-4 bg-brand-blue hover:bg-brand-dark text-white rounded-2xl font-black uppercase text-xs tracking-wider flex items-center justify-center gap-2 shadow-md active:scale-95 transition-all cursor-pointer"
+                  >
+                    {copiedAppLink ? <Check size={18} /> : <Copy size={18} />}
+                    {copiedAppLink ? 'Link Copiado!' : 'Copiar Link'}
+                  </button>
+
+                  {typeof navigator !== 'undefined' && typeof navigator.share === 'function' && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const url = typeof window !== 'undefined' ? window.location.origin : '';
+                        try {
+                          await navigator.share({
+                            title: 'A Ideal Tecidos - Controle de Estoque',
+                            text: 'Acesse o sistema de Controle de Estoque da A Ideal Tecidos:',
+                            url
+                          });
+                        } catch (err: any) {
+                          if (err?.name !== 'AbortError') {
+                            showToast('Use Copiar Link ou WhatsApp para compartilhar', 'error');
+                          }
+                        }
+                      }}
+                      className="w-full py-3.5 px-4 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-brand-dark dark:text-slate-100 rounded-2xl font-black uppercase text-xs tracking-wider flex items-center justify-center gap-2 border border-slate-200 dark:border-slate-700 active:scale-95 transition-all cursor-pointer"
+                    >
+                      <Share2 size={17} />
+                      Mais Opções do Aparelho
+                    </button>
+                  )}
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };
